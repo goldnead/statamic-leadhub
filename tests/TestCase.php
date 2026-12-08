@@ -15,6 +15,8 @@ use Statamic\Providers\StatamicServiceProvider;
 use Statamic\Statamic;
 use Statamic\Version as StatamicVersion;
 
+use function Orchestra\Testbench\load_migration_paths;
+
 abstract class TestCase extends OrchestraTestCase
 {
     use RefreshDatabase;
@@ -34,14 +36,49 @@ abstract class TestCase extends OrchestraTestCase
         // driver's tests get for free.
         $this->purgeFlatFileStorage();
 
-        $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
-
         // Statamic's AddonServiceProvider runs bootAddon() inside
         // Statamic::booted(...). orchestra/testbench doesn't fire those
         // callbacks, so Nav, Permissions, and the rest of bootAddon never
         // register. Force it so HTTP feature tests can actually hit the
         // CP routes with the right ACLs in place.
         $this->bootAddons();
+    }
+
+    /**
+     * The addon's own tables, plus whatever a subclass adds through
+     * {@see extraMigrationPaths()}.
+     *
+     * This hook, not setUp(), on purpose. Testbench runs RefreshDatabase
+     * inside parent::setUp(); a loadMigrationsFrom() call made after it sees
+     * the database already migrated and falls back to migrating those paths
+     * itself for this one test and rolling them back in tearDown, and the
+     * rollback resets RefreshDatabase's "migrated" flag, so the NEXT test
+     * runs migrate:fresh over every migration again. On SQLite in memory that
+     * is invisible; on MySQL it made the CI job run over an hour. Paths
+     * registered here are merely added to the one migrate:fresh per process.
+     *
+     * load_migration_paths() rather than loadMigrationsFrom(): from the
+     * second test on, the flag is already set when this hook runs and
+     * loadMigrationsFrom() would migrate and roll back again. The application
+     * is new for every test, so the paths must be registered every time, but
+     * they must never be run here.
+     */
+    protected function defineDatabaseMigrations(): void
+    {
+        load_migration_paths($this->app, [
+            __DIR__.'/../database/migrations',
+            ...$this->extraMigrationPaths(),
+        ]);
+    }
+
+    /**
+     * Further migration paths of one test bed (the optional peer addons).
+     *
+     * @return list<string>
+     */
+    protected function extraMigrationPaths(): array
+    {
+        return [];
     }
 
     /**
