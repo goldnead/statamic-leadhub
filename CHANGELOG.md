@@ -8,7 +8,7 @@
 
 ### Upgrading
 
-- No migration, no new config key.
+- The Control Panel bundle is rebuilt against Statamic 6.45.0. No migration, no new config key.
 
 ## 2.19.0 — 2026-11-18
 
