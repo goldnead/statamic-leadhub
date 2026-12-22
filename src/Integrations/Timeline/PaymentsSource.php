@@ -157,7 +157,8 @@ class PaymentsSource extends NeighbourSource
     {
         $items = $payment->relationLoaded('items') ? $payment->items : collect();
 
-        $names = collect($items)->map(function ($item) {
+        // Postage belongs in the detail list, not in "has bought …".
+        $names = collect($items)->reject(fn ($item) => ($item->kind ?? null) === 'shipping')->map(function ($item) {
             $qty = (int) ($item->quantity ?? 1);
             $name = (string) ($item->name ?: $item->product);
 
