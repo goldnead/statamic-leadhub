@@ -51,6 +51,7 @@ it('lists purchases with their items, a refund as its own line, and counts only 
     ]);
     $paid->items()->create(['product' => 'kurs', 'name' => 'Frühlingskurs', 'amount_cent' => 24900]);
     $paid->items()->create(['product' => 'buch', 'name' => 'Arbeitsbuch', 'amount_cent' => 2500, 'quantity' => 2]);
+    $paid->items()->create(['product' => 'shipping:dhl', 'name' => 'DHL', 'amount_cent' => 490, 'kind' => 'shipping']);
 
     StubPayment::create([
         'provider_id' => 'tr_2', 'product' => 'ticket', 'amount_cent' => 4900, 'currency' => 'CHF',
@@ -67,6 +68,8 @@ it('lists purchases with their items, a refund as its own line, and counts only 
         ->and($entries['payment:1']['kind'])->toBe('payment.paid')
         ->and($entries['payment:1']['summary'])->toContain('Frühlingskurs')
         ->and($entries['payment:1']['summary'])->toContain('2 × Arbeitsbuch')
+        ->and($entries['payment:1']['summary'])->not->toContain('DHL')
+        ->and(json_encode($entries['payment:1']['detail']))->toContain('DHL')
         ->and($entries['payment:1']['amount']['cent'])->toBe(29900)
         ->and($entries['payment:1']['at'])->toStartWith('2026-02-01T10:00')
         ->and($entries['payment:2:refund']['kind'])->toBe('payment.refunded')

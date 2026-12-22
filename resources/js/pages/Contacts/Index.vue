@@ -68,7 +68,7 @@ const activeFilters = computed(() => {
     if (f.has_followup) chips.push({ key: 'has_followup', label: __('Follow-up'), value: __('Yes') });
     if (f.archived) chips.push({ key: 'archived', label: __('Archived'), value: __('Yes') });
     if (f.from) chips.push({ key: 'from', label: __('From'), value: f.from });
-    if (f.to) chips.push({ key: 'to', label: __('To'), value: f.to });
+    if (f.to) chips.push({ key: 'to', label: __('Until'), value: f.to });
 
     return chips;
 });

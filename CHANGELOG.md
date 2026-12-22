@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.19.1 — 2026-12-22
+
+### Fixed
+
+- Contact timeline: the summary of a purchase no longer names the delivery charge as something the contact bought. It stays in the details with its amount.
+- Seven Control Panel words that Statamic now translates itself ("Open", "Yes", "Description" and others) are no longer overridden by this addon.
+
+### Upgrading
+
+- The Control Panel bundle is rebuilt against Statamic 6.45.0. No migration, no new config key.
+
 ## 2.19.0 — 2026-11-18
 
 ### Changed

@@ -59,6 +59,7 @@ final class NeighbourStubs
             $t->string('name');
             $t->unsignedInteger('amount_cent')->default(0);
             $t->unsignedSmallInteger('quantity')->default(1);
+            $t->string('kind', 16)->default('primary');
             $t->timestamps();
         });
 
