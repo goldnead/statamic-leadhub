@@ -5,6 +5,7 @@
 ### Fixed
 
 - Contact timeline: the summary of a purchase no longer names the delivery charge as something the contact bought. It stays in the details with its amount.
+- Seven Control Panel words that Statamic now translates itself ("Open", "Yes", "Description" and others) are no longer overridden by this addon.
 
 ### Upgrading
 
