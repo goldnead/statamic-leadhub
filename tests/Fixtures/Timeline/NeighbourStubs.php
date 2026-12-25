@@ -49,6 +49,7 @@ final class NeighbourStubs
             $t->unsignedInteger('refunded_cent')->default(0);
             $t->timestamp('refunded_at')->nullable();
             $t->timestamp('paid_at')->nullable();
+            $t->json('meta')->nullable();
             $t->timestamps();
         });
 
@@ -110,7 +111,7 @@ class StubPayment extends Model
 
     protected $guarded = [];
 
-    protected $casts = ['paid_at' => 'datetime', 'refunded_at' => 'datetime'];
+    protected $casts = ['paid_at' => 'datetime', 'refunded_at' => 'datetime', 'meta' => 'array'];
 
     public function items(): HasMany
     {
