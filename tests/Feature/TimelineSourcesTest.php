@@ -100,6 +100,18 @@ it('reads only the contact\'s brand, plus what a single-brand install wrote as b
         ->and($source->stats($this->contact, $this->emails))->toBe(['purchase_count' => 2, 'lifetime_value' => ['EUR' => 5000]]);
 });
 
+it('leaves out what somebody else sold through this site', function (): void {
+    $row = ['product' => 'ticket', 'amount_cent' => 1500, 'status' => 'paid', 'email' => 'doppelt@beispiel.de', 'paid_at' => '2026-02-01 10:00:00'];
+    StubPayment::create(['provider_id' => 'tr_ours', 'meta' => ['seat' => 'A1']] + $row);
+    StubPayment::create(['provider_id' => 'tr_choir', 'meta' => ['sold_by' => 'Kantorei'], 'refunded_cent' => 1500, 'refunded_at' => '2026-02-02 10:00:00'] + $row);
+
+    $source = new StubPaymentsSource;
+    $refs = collect($source->entries($this->contact, $this->emails))->map(fn ($e) => $e->toArray()['detail'][0]['value']);
+
+    expect($refs->all())->toBe(['tr_ours'])
+        ->and($source->stats($this->contact, $this->emails))->toBe(['purchase_count' => 1, 'lifetime_value' => ['EUR' => 1500]]);
+});
+
 it('finds grants by address and by the contact record, and counts the ones that open something', function (): void {
     StubEntitlement::create(['subject_type' => 'email', 'subject_id' => 'DOPPELT@Beispiel.de', 'product_slug' => 'kurs', 'source' => 'statamic-payments', 'starts_at' => '2026-02-01 10:00:00']);
     StubEntitlement::create(['subject_type' => $this->contact->getMorphClass(), 'subject_id' => (string) $this->contact->id, 'product_slug' => 'bonus', 'source' => 'manual', 'meta' => ['note' => 'Weil.', 'granted_by_label' => 'Mira'], 'starts_at' => '2026-02-02 10:00:00']);

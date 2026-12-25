@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- Contact timeline: a payment that went to another seller (`meta.sold_by`, statamic-payments 1.37) is no longer listed as a purchase and no longer counts towards the contact's purchases and lifetime value.
+
 ## 2.19.1 — 2026-12-22
 
 ### Fixed

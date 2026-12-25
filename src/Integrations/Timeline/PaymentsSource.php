@@ -138,7 +138,10 @@ class PaymentsSource extends NeighbourSource
                 $query->where(fn ($q) => $q->where('brand_id', $brandId)->orWhere('brand_id', 0));
             }
 
-            return $query->orderByDesc('created_at')->limit(500)->get();
+            // `meta.sold_by` names another seller, whose account took the money
+            // (Mollie Connect). Payments' own bridge does not send those either.
+            return $query->orderByDesc('created_at')->limit(500)->get()
+                ->reject(fn ($payment) => isset($payment->meta['sold_by']))->values();
         });
     }
 
