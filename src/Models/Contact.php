@@ -54,6 +54,7 @@ use Illuminate\Support\Str;
  * @property Carbon|null $last_activity_at
  * @property Carbon|null $archived_at
  * @property string|null $email
+ * @property string|null $source
  * @property string $status
  * @property array<string, mixed>|null $custom_fields
  * @property bool $do_not_contact
