@@ -4,6 +4,11 @@ return [
     'view_contact' => 'View contact',
     'company' => 'Company: :company',
     'source' => 'Source: :source',
+    'sources' => [
+        'lead-magnets' => 'Free download',
+        'contact_form' => 'Contact form',
+        'user_account' => 'New user account',
+    ],
 
     'new_lead' => [
         'subject' => 'New lead: :name',

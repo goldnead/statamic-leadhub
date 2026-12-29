@@ -153,7 +153,8 @@ class LeadHubManager
      * Create — or update the existing match by email — a contact.
      *
      * @param  array<string,mixed>  $attributes  email, first_name, last_name,
-     *                                           full_name, phone, company, status, source, tags[]
+     *                                           full_name, phone, company, status, source,
+     *                                           source_form, tags[]
      */
     public function create(array $attributes): array
     {
@@ -166,6 +167,7 @@ class LeadHubManager
             company: $attributes['company'] ?? null,
             tags: (array) ($attributes['tags'] ?? []),
             source: $attributes['source'] ?? null,
+            sourceForm: $attributes['source_form'] ?? null,
             defaultStatus: $attributes['status'] ?? null,
         );
 

@@ -1,6 +1,7 @@
 <?php
 
 use Goldnead\Leadhub\Contracts\Repositories\ContactRepository;
+use Goldnead\Leadhub\LeadHubManager;
 use Goldnead\Leadhub\Notifications\FollowupDigestNotification;
 use Goldnead\Leadhub\Notifications\LeadAssignedNotification;
 use Goldnead\Leadhub\Notifications\NewLeadNotification;
@@ -36,6 +37,23 @@ it('emails the configured recipients for a new unassigned lead', function (): vo
 
     Notification::assertSentOnDemand(NewLeadNotification::class, fn ($n, $ch, $notifiable) => in_array('sales@example.com', (array) ($notifiable->routes['mail'] ?? []), true));
 });
+
+it('names where a new lead came from', function (array $attributes, ?string $expected): void {
+    app()->setLocale('de');
+
+    $created = app(LeadHubManager::class)->create(['email' => 'lead@example.com'] + $attributes);
+    $contact = app(ContactRepository::class)->findByEmailNormalized($created['email']);
+
+    $lines = (new NewLeadNotification($contact))->toMail(new stdClass)->introLines;
+    $sources = array_values(array_filter($lines, fn ($line) => str_starts_with((string) $line, 'Quelle:')));
+
+    expect($sources)->toBe($expected === null ? [] : [$expected]);
+})->with([
+    'the form or resource wins' => [['source' => 'lead-magnets', 'source_form' => 'CVT im Chor'], 'Quelle: CVT im Chor'],
+    'a known source gets a readable name' => [['source' => 'contact_form'], 'Quelle: Kontaktformular'],
+    'an unknown source is shown as it is' => [['source' => 'messe.2027'], 'Quelle: messe.2027'],
+    'no source, no line' => [[], null],
+]);
 
 it('emails the owner when a lead is assigned', function (): void {
     Notification::fake();

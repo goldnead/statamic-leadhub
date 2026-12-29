@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.19.3 — 2026-12-29
+
+### Fixed
+
+- The new-lead mail names where the lead came from even when no form is recorded: it falls back from `source_form` to `source`, with readable names for `lead-magnets`, `contact_form` and `user_account`. Before, the line was missing for every such lead.
+- `LeadHub::create()` accepts `source_form`; it was dropped silently.
+
+### Upgrading
+
+- No migration, no new config key.
+
 ## 2.19.2 — 2026-12-25
 
 ### Fixed

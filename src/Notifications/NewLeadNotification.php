@@ -34,8 +34,8 @@ class NewLeadNotification extends Notification implements BrandAddressed
         if ($this->contact->company) {
             $message->line(__('leadhub::notifications.company', ['company' => $this->contact->company]));
         }
-        if ($this->contact->source_form) {
-            $message->line(__('leadhub::notifications.source', ['source' => $this->contact->source_form]));
+        if ($source = $this->sourceLabel()) {
+            $message->line(__('leadhub::notifications.source', ['source' => $source]));
         }
 
         $message->action(
@@ -44,5 +44,18 @@ class NewLeadNotification extends Notification implements BrandAddressed
         );
 
         return $this->asBrand($message);
+    }
+
+    /** The form or resource by name, otherwise the channel the lead came through. */
+    protected function sourceLabel(): ?string
+    {
+        if ($this->contact->source_form) {
+            return $this->contact->source_form;
+        }
+
+        $source = $this->contact->source;
+
+        // Looked up in the array, not as a translation key: a source may contain dots.
+        return $source ? ((array) __('leadhub::notifications.sources'))[$source] ?? $source : null;
     }
 }
