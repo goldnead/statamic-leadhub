@@ -55,10 +55,10 @@ abstract class WebhookManagerTestCase extends BaseTestCase
      * path has tables to write to. Testbench calls this while RefreshDatabase
      * is migrating, which is the right moment to register the paths.
      */
-    protected function defineDatabaseMigrations(): void
+    protected function extraMigrationPaths(): array
     {
         if (! class_exists(WebhookManagerServiceProvider::class)) {
-            return;
+            return [];
         }
 
         $packageRoot = dirname(
@@ -66,7 +66,7 @@ abstract class WebhookManagerTestCase extends BaseTestCase
             2,
         );
 
-        $this->loadMigrationsFrom($packageRoot.'/database/migrations');
+        return [$packageRoot.'/database/migrations'];
     }
 
     /**

@@ -46,10 +46,10 @@ abstract class NotificationsTestCase extends BaseTestCase
      * Registered while RefreshDatabase is migrating, exactly like the
      * webhook-manager case does it.
      */
-    protected function defineDatabaseMigrations(): void
+    protected function extraMigrationPaths(): array
     {
         if (! class_exists(\Goldnead\Notifications\ServiceProvider::class)) {
-            return;
+            return [];
         }
 
         $packageRoot = dirname(
@@ -57,7 +57,7 @@ abstract class NotificationsTestCase extends BaseTestCase
             2,
         );
 
-        $this->loadMigrationsFrom($packageRoot.'/database/migrations');
+        return [$packageRoot.'/database/migrations'];
     }
 
     /**
