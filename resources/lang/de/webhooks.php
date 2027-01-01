@@ -16,7 +16,7 @@ return [
     'source_ingested' => 'LeadHub: Quelle eingelesen',
     'contacts_merged' => 'LeadHub: Kontakte zusammengeführt',
     'followup_due' => 'LeadHub: Wiedervorlage fällig',
-    'score_changed' => 'LeadHub: Engagement-Punktzahl geändert',
+    'score_changed' => 'LeadHub: Engagement-Score geändert',
     'task_assigned' => 'LeadHub: Aufgabe zugewiesen',
     'segment_entered' => 'LeadHub: Segment betreten',
     'segment_left' => 'LeadHub: Segment verlassen',

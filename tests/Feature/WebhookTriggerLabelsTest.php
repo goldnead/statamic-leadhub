@@ -29,6 +29,7 @@ it('labels every trigger as "LeadHub: moment" in both languages', function (stri
     app()->setLocale($locale);
 
     foreach (WebhookManagerBridge::TRIGGERS as [$handle, $key]) {
-        expect(__($key))->not->toBe($key)->toStartWith('LeadHub: ');
+        expect(app('translator')->hasForLocale($key, $locale))->toBeTrue()
+            ->and(__($key))->toStartWith('LeadHub: ');
     }
 })->with(['de', 'en']);
