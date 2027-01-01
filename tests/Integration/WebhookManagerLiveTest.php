@@ -37,10 +37,12 @@ beforeEach(function (): void {
 it('registers every LeadHub event as a selectable webhook-manager trigger', function (): void {
     $registry = WebhookManager::triggers();
 
-    foreach (WebhookManagerBridge::TRIGGERS as [$handle, $label]) {
+    foreach (WebhookManagerBridge::TRIGGERS as [$handle, $key]) {
         $trigger = $registry->get($handle);
+        $label = __($key);
 
         expect($trigger)->toBeInstanceOf(LeadhubTrigger::class);
+        expect($label)->not->toBe($key);
         expect($trigger->label())->toBe($label);
         // Appears in the CP <select> of available triggers.
         expect($registry->options())->toHaveKey($handle, $label);

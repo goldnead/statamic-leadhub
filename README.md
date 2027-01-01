@@ -897,7 +897,7 @@ The company, opportunity and remaining task events are not bridged — their sub
 contact, and the bridge hands the contact over as the payload. Listen for them directly with
 `Event::listen()`, as below.
 
-Each fires a `TriggerDetected` event carrying the contact as the payload (plus `actor`, `metadata` and the event handle), so you create a webhook in **Webhook Manager → Webhooks**, choose e.g. *"LeadHub — status changed"* as the trigger, and you're done:
+Each fires a `TriggerDetected` event carrying the contact as the payload (plus `actor`, `metadata` and the event handle), so you create a webhook in **Webhook Manager → Webhooks**, choose e.g. *"LeadHub: status changed"* as the trigger, and you're done:
 
 ```
 LeadHubStatusChanged ─► LeadHub bridge ─► WebhookManager::registerTrigger
