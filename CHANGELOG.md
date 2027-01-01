@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `php artisan leadhub:dubletten {--json} {--brand=}` lists likely duplicate contacts (same
+  phone number, plus address, typo domain, same domain and near-equal name). Read only, it
+  never merges.
+
 ## 2.19.3 — 2026-12-29
 
 ### Fixed
