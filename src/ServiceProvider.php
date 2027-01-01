@@ -6,6 +6,7 @@ use Goldnead\BrandContext\Settings\SettingsRegistry;
 use Goldnead\BrandContext\Simulation\PersonSources;
 use Goldnead\Leadhub\Console\BrandIntegrityCommand;
 use Goldnead\Leadhub\Console\ContactLookupCommand;
+use Goldnead\Leadhub\Console\DuplicateScanCommand;
 use Goldnead\Leadhub\Console\FireDueFollowupsCommand;
 use Goldnead\Leadhub\Console\ImportPostalCodesCommand;
 use Goldnead\Leadhub\Console\ImportScoringRulesCommand;
@@ -188,6 +189,7 @@ class ServiceProvider extends AddonServiceProvider
         BrandIntegrityCommand::class,
         ContactLookupCommand::class,
         TodayCommand::class,
+        DuplicateScanCommand::class,
     ];
 
     public function register(): void
