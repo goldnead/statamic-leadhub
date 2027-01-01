@@ -5,8 +5,9 @@
 ### Added
 
 - `php artisan leadhub:dubletten {--json} {--brand=}` lists likely duplicate contacts (same
-  phone number, plus address, typo domain, same domain and near-equal name). Read only, it
-  never merges.
+  phone number, plus address, googlemail/gmail, typo domain, same company domain and near-equal
+  name). Read only, it never merges. Freemail domains never match by name; a phone number or
+  mailbox shared by more than ten contacts is left out.
 
 ## 2.19.3 — 2026-12-29
 
