@@ -25,6 +25,7 @@ class DuplicateScanCommand extends Command
     /** How sure each reason is on its own; a pair keeps its highest. */
     private const CONFIDENCE = [
         'plus_address' => 0.95,
+        'googlemail' => 0.95,
         'typo_domain' => 0.9,
         'phone' => 0.8,
         'name_domain' => 0.7,
@@ -36,6 +37,18 @@ class DuplicateScanCommand extends Command
         'gmx.dee' => 'gmx.de', 'gmx.ed' => 'gmx.de', 'web.dee' => 'web.de', 'wbe.de' => 'web.de',
         'hotmial.com' => 'hotmail.com', 'hotmal.com' => 'hotmail.com', 't-onlien.de' => 't-online.de',
     ];
+
+    /** Here "same domain" says nothing about two people with one name. */
+    private const FREEMAIL = [
+        'gmail.com', 'googlemail.com', 'gmx.de', 'gmx.net', 'gmx.at', 'gmx.ch', 'web.de', 't-online.de',
+        'yahoo.com', 'yahoo.de', 'hotmail.com', 'hotmail.de', 'outlook.com', 'outlook.de', 'live.de',
+        'icloud.com', 'me.com', 'aol.com', 'posteo.de', 'mailbox.org', 'freenet.de', 'arcor.de',
+    ];
+
+    /** A key shared by more contacts is a switchboard or a placeholder, not a person. */
+    private const MAX_SHARED = 10;
+
+    private int $sharedSkipped = 0;
 
     protected $signature = 'leadhub:dubletten
         {--json : Print JSON instead of text}
@@ -77,8 +90,8 @@ class DuplicateScanCommand extends Command
 
         if ($this->option('json')) {
             $this->line((string) json_encode(
-                ['total' => count($pairs), 'pairs' => $pairs],
-                JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE,
+                ['total' => count($pairs), 'shared_keys_skipped' => $this->sharedSkipped, 'pairs' => $pairs],
+                JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR,
             ));
 
             return self::SUCCESS;
@@ -93,6 +106,10 @@ class DuplicateScanCommand extends Command
         }
 
         $this->info(count($pairs).' pair(s). Nothing was merged.');
+
+        if ($this->sharedSkipped > 0) {
+            $this->line($this->sharedSkipped.' shared key(s) with more than '.self::MAX_SHARED.' contacts left out.');
+        }
 
         return self::SUCCESS;
     }
@@ -129,10 +146,16 @@ class DuplicateScanCommand extends Command
             return $domain === null ? null : $local.'@'.(self::TYPO_DOMAINS[$domain] ?? $domain);
         }, 'typo_domain', $add);
 
-        // ponytail: compares every pair within one domain, fine for some
-        // thousands per domain; block by first letter when it is not.
+        $this->pairUp($contacts, function (Contact $c): ?string {
+            [$local, $domain] = $this->parts($c);
+
+            return $domain === null ? null : $local.'@'.($domain === 'googlemail.com' ? 'gmail.com' : $domain);
+        }, 'googlemail', $add);
+
+        // ponytail: compares every pair within one company domain, fine for
+        // some thousands per domain; block by first letter when it is not.
         // toBase(): on an Eloquent collection except() reads model keys.
-        foreach ($contacts->toBase()->groupBy(fn (Contact $c) => $this->parts($c)[1] ?? '')->except('') as $group) {
+        foreach ($contacts->toBase()->groupBy(fn (Contact $c) => $this->parts($c)[1] ?? '')->except(['', ...self::FREEMAIL]) as $group) {
             $named = $group->map(fn (Contact $c) => [$c, $this->nameKey($c)])
                 ->filter(fn (array $row) => $row[1] !== null)->values();
 
@@ -171,6 +194,12 @@ class DuplicateScanCommand extends Command
     private function pairUp(Collection $contacts, callable $key, string $reason, callable $add): void
     {
         foreach ($contacts->toBase()->groupBy(fn (Contact $c) => $key($c) ?? '')->except('') as $group) {
+            if ($group->count() > self::MAX_SHARED) {
+                $this->sharedSkipped++;
+
+                continue;
+            }
+
             foreach ($group->values() as $i => $a) {
                 foreach ($group->slice($i + 1) as $b) {
                     $add($a, $b, $reason);
@@ -187,8 +216,9 @@ class DuplicateScanCommand extends Command
             return null;
         }
 
-        // "0049 …" and "+49 …" are the same number.
-        $phone = (string) preg_replace('/^00/', '+', $phone);
+        // "0170 …", "0049 170 …" and "+49 (0) 170 …" are one number.
+        // ponytail: a national number is read as German; a setting when sites abroad need it.
+        $phone = (string) preg_replace(['/^00/', '/^0/', '/^\+490/'], ['+', '+49', '+49'], $phone);
 
         // Short entries are placeholders ("0", "123"), not a person.
         return strlen($phone) >= 7 ? $phone : null;
@@ -198,7 +228,9 @@ class DuplicateScanCommand extends Command
     {
         [$local, $domain] = $this->parts($contact);
 
-        return $domain === null ? null : explode('+', $local)[0].'@'.$domain;
+        $base = explode('+', $local)[0];
+
+        return $domain === null || $base === '' ? null : $base.'@'.$domain;
     }
 
     /** @return array{0: string, 1: string|null} */
@@ -216,6 +248,7 @@ class DuplicateScanCommand extends Command
         $name = trim((string) $contact->getAttribute('full_name'))
             ?: trim($contact->getAttribute('first_name').' '.$contact->getAttribute('last_name'));
         $name = (string) preg_replace('/\s+/u', ' ', mb_strtolower($name));
+        $name = strtr($name, ['ä' => 'ae', 'ö' => 'oe', 'ü' => 'ue', 'ß' => 'ss']);
 
         return str_contains($name, ' ') ? $name : null;
     }

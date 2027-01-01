@@ -62,6 +62,41 @@ it('finds the four kinds of likely duplicate and says why', function (): void {
         ->and($found["{$nameA->id}-{$nameB->id}"])->toBe(['name_domain']);
 });
 
+it('reads German number spellings and the googlemail alias', function (): void {
+    $a = person('a@one.test', ['phone' => '+49 170 1234567']);
+    $b = person('b@two.test', ['phone' => '0170 1234567']);
+    $c = person('c@three.test', ['phone' => '+49 (0) 170 1234567']);
+    $g = person('emil@gmail.com');
+    $h = person('emil@googlemail.com');
+
+    $found = pairs(dubletten());
+
+    expect($found)->toHaveCount(4)
+        ->and($found["{$a->id}-{$b->id}"])->toBe(['phone'])
+        ->and($found["{$a->id}-{$c->id}"])->toBe(['phone'])
+        ->and($found["{$b->id}-{$c->id}"])->toBe(['phone'])
+        ->and($found["{$g->id}-{$h->id}"])->toBe(['googlemail']);
+});
+
+it('says nothing about two namesakes at a freemail provider or a shared switchboard', function (): void {
+    person('thomas@gmx.de', ['full_name' => 'Thomas Mueller']);
+    person('t.mueller@gmx.de', ['full_name' => 'Thomas Müller']);
+    foreach (range(1, 11) as $i) {
+        person("s{$i}@firm.test", ['phone' => '+49 30 5555555']);
+    }
+
+    $result = dubletten();
+
+    expect($result['total'])->toBe(0)->and($result['shared_keys_skipped'])->toBe(1);
+});
+
+it('treats umlaut spellings as the same name', function (): void {
+    $a = person('j@chor.test', ['full_name' => 'Jörg Müller']);
+    $b = person('jm@chor.test', ['full_name' => 'Joerg Mueller']);
+
+    expect(pairs(dubletten()))->toBe(["{$a->id}-{$b->id}" => ['name_domain']]);
+});
+
 it('leaves out merged contacts and changes nothing', function (): void {
     $winner = person('x@firm.test');
     person('x+1@firm.test', ['merged_into_contact_id' => $winner->id]);
