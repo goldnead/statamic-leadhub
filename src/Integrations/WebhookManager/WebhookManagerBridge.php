@@ -42,35 +42,35 @@ use Illuminate\Support\Facades\Log;
 class WebhookManagerBridge
 {
     /**
-     * LeadHub event class => [trigger handle, CP label].
+     * LeadHub event class => [trigger handle, lang key of the CP label].
      *
      * @var array<class-string, array{0: string, 1: string}>
      */
     public const TRIGGERS = [
-        LeadHubContactCreated::class => ['leadhub.contact.created', 'LeadHub — contact created'],
-        LeadHubContactUpdated::class => ['leadhub.contact.updated', 'LeadHub — contact updated'],
-        LeadHubStatusChanged::class => ['leadhub.status.changed', 'LeadHub — status changed'],
-        LeadHubSubmissionAttached::class => ['leadhub.submission.attached', 'LeadHub — submission attached'],
-        LeadHubFollowupSet::class => ['leadhub.followup.set', 'LeadHub — follow-up set'],
-        LeadHubFollowupCompleted::class => ['leadhub.followup.completed', 'LeadHub — follow-up completed'],
-        LeadHubTagAdded::class => ['leadhub.tag.added', 'LeadHub — tag added'],
-        LeadHubTagRemoved::class => ['leadhub.tag.removed', 'LeadHub — tag removed'],
-        LeadHubNoteAdded::class => ['leadhub.note.added', 'LeadHub — note added'],
-        LeadHubContactArchived::class => ['leadhub.contact.archived', 'LeadHub — contact archived'],
-        LeadHubContactDeleted::class => ['leadhub.contact.deleted', 'LeadHub — contact deleted'],
-        LeadHubSourceIngested::class => ['leadhub.source.ingested', 'LeadHub — source ingested'],
-        LeadHubContactsMerged::class => ['leadhub.contacts.merged', 'LeadHub — contacts merged'],
-        LeadHubFollowupDue::class => ['leadhub.followup.due', 'LeadHub — follow-up due'],
+        LeadHubContactCreated::class => ['leadhub.contact.created', 'leadhub::webhooks.contact_created'],
+        LeadHubContactUpdated::class => ['leadhub.contact.updated', 'leadhub::webhooks.contact_updated'],
+        LeadHubStatusChanged::class => ['leadhub.status.changed', 'leadhub::webhooks.status_changed'],
+        LeadHubSubmissionAttached::class => ['leadhub.submission.attached', 'leadhub::webhooks.submission_attached'],
+        LeadHubFollowupSet::class => ['leadhub.followup.set', 'leadhub::webhooks.followup_set'],
+        LeadHubFollowupCompleted::class => ['leadhub.followup.completed', 'leadhub::webhooks.followup_completed'],
+        LeadHubTagAdded::class => ['leadhub.tag.added', 'leadhub::webhooks.tag_added'],
+        LeadHubTagRemoved::class => ['leadhub.tag.removed', 'leadhub::webhooks.tag_removed'],
+        LeadHubNoteAdded::class => ['leadhub.note.added', 'leadhub::webhooks.note_added'],
+        LeadHubContactArchived::class => ['leadhub.contact.archived', 'leadhub::webhooks.contact_archived'],
+        LeadHubContactDeleted::class => ['leadhub.contact.deleted', 'leadhub::webhooks.contact_deleted'],
+        LeadHubSourceIngested::class => ['leadhub.source.ingested', 'leadhub::webhooks.source_ingested'],
+        LeadHubContactsMerged::class => ['leadhub.contacts.merged', 'leadhub::webhooks.contacts_merged'],
+        LeadHubFollowupDue::class => ['leadhub.followup.due', 'leadhub::webhooks.followup_due'],
         // A new event type is a public surface. Registering it here is what
         // makes "score crossed a threshold" usable from outside the addon
         // instead of a line in a timeline nobody polls.
-        LeadHubContactScoreChanged::class => ['leadhub.score.changed', 'LeadHub — engagement score changed'],
+        LeadHubContactScoreChanged::class => ['leadhub.score.changed', 'leadhub::webhooks.score_changed'],
         // Same reasoning for reassignment: "this task is now yours" is the
         // moment an outside system (a chat notification, a rota, a dashboard)
         // wants to hear about, and a timeline entry alone cannot tell it.
-        LeadHubTaskAssigned::class => ['leadhub.task.assigned', 'LeadHub — task assigned'],
-        LeadHubContactEnteredSegment::class => ['leadhub.segment.entered', 'LeadHub — entered segment'],
-        LeadHubContactLeftSegment::class => ['leadhub.segment.left', 'LeadHub — left segment'],
+        LeadHubTaskAssigned::class => ['leadhub.task.assigned', 'leadhub::webhooks.task_assigned'],
+        LeadHubContactEnteredSegment::class => ['leadhub.segment.entered', 'leadhub::webhooks.segment_entered'],
+        LeadHubContactLeftSegment::class => ['leadhub.segment.left', 'leadhub::webhooks.segment_left'],
     ];
 
     /**

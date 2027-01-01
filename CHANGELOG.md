@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Changed
+
+- The webhook-manager trigger labels read "LeadHub: contact created" and follow the CP language (German and English). The handles (`leadhub.contact.created` …) are unchanged, receivers need no change.
+
 ### Added
 
 - `php artisan leadhub:dubletten {--json} {--brand=}` lists likely duplicate contacts (same
