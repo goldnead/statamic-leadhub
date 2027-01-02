@@ -285,8 +285,10 @@ class LeadHubManager
         // A sibling's opt-out also fills the column, hence the second question.
         $stored = (bool) ($contact->getAttributes()['do_not_contact'] ?? false);
 
-        if (! $stored || (($contact->isMerged() || $contact->mergedContacts()->exists()) && $this->optedOutAt($contact) === null
-            && config('leadhub.storage.driver', 'eloquent') === 'eloquent')) {
+        // Driver first: the flat-file driver has no table to ask.
+        if (! $stored || (config('leadhub.storage.driver', 'eloquent') === 'eloquent'
+            && ($contact->isMerged() || $contact->mergedContacts()->exists())
+            && $this->optedOutAt($contact) === null)) {
             $contact->do_not_contact = true;
             $this->contacts->save($contact);
 

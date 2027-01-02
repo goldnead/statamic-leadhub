@@ -12,9 +12,23 @@ use Illuminate\Support\Facades\DB;
  * must still answer "no" when the person said no under either one.
  */
 beforeEach(function (): void {
-    if (config('leadhub.storage.driver') === 'flat') {
+    // One test is about the flat driver and must run under it.
+    if (config('leadhub.storage.driver') === 'flat' && ! str_contains(test()->name(), 'second_time')) {
         test()->markTestSkipped('Merging targets the eloquent driver.');
     }
+});
+
+it('opts out a second time on the flat driver without asking for the table', function (): void {
+    if (config('leadhub.storage.driver') !== 'flat') {
+        test()->markTestSkipped('Needs the flat repositories, see the flat run.');
+    }
+    $contact = LeadHub::create(['email' => 'flat@example.com']);
+    LeadHub::optOut($contact['id']);
+
+    DB::enableQueryLog();
+    LeadHub::optOut($contact['id']);
+
+    expect(collect(DB::getQueryLog())->pluck('query')->filter(fn ($sql) => str_contains($sql, 'leadhub_contacts"'))->all())->toBe([]);
 });
 
 it('keeps the opt-out of the winner valid for the loser address', function (): void {
