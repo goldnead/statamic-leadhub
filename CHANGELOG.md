@@ -9,7 +9,8 @@
   onto all of them. Contacts merged before this release are covered on read, without a migration.
   Consequence: clearing the flag by hand in the database has to be done on every record of the group.
   Not covered: a raw query on the column for merges made before this release, and external CRM
-  destinations, which are still only asked to remove the record that was opted out.
+  destinations, which are still only asked to remove the record that was opted out. Deleting the
+  middle record of a chain merged before this release cuts the chain.
 
 ### Changed
 

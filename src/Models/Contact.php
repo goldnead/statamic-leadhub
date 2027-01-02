@@ -126,7 +126,7 @@ class Contact extends Model
         // the column agree with the attribute below.
         static::saved(function (self $contact): void {
             if (($contact->wasChanged(['do_not_contact', 'merged_into_contact_id']) || $contact->wasRecentlyCreated)
-                && $contact->do_not_contact) {
+                && $contact->do_not_contact && $contact->isLinkedByMerge()) {
                 $contact->mergeGroup()->where('do_not_contact', false)->update(['do_not_contact' => true]);
             }
         });
@@ -142,7 +142,37 @@ class Contact extends Model
     protected function doNotContact(): Attribute
     {
         return Attribute::get(fn ($value): bool => (bool) $value
-            || ($this->exists && $this->mergeGroup()->where('do_not_contact', true)->exists()));
+            || ($this->isLinkedByMerge() && $this->mergeGroup()->where('do_not_contact', true)->exists()));
+    }
+
+    /**
+     * One cheap query for the ordinary, never merged record. Never on the
+     * flat-file driver: it has no merging and no table to ask.
+     */
+    protected function isLinkedByMerge(): bool
+    {
+        if (! $this->exists || config('leadhub.storage.driver', 'eloquent') !== 'eloquent') {
+            return false;
+        }
+
+        return $this->brandTable()
+            ->where(fn (QueryBuilder $query) => $query
+                ->where('merged_into_contact_id', $this->getKey())
+                ->orWhere(fn (QueryBuilder $own) => $own->where('id', $this->getKey())->whereNotNull('merged_into_contact_id')))
+            ->exists();
+    }
+
+    /** A base query on the contacts of this record's own brand. */
+    protected function brandTable(): QueryBuilder
+    {
+        $table = fn (): QueryBuilder => DB::connection($this->getConnectionName())->table($this->getTable());
+
+        // A partial select may not have loaded the brand: ask, never assume none.
+        $brandId = array_key_exists('brand_id', $this->attributes)
+            ? $this->attributes['brand_id']
+            : $table()->where('id', $this->getKey())->value('brand_id');
+
+        return $table()->where('brand_id', $brandId);
     }
 
     /**
@@ -154,25 +184,21 @@ class Contact extends Model
      */
     protected function mergeGroup(): QueryBuilder
     {
-        $table = fn (): QueryBuilder => DB::connection($this->getConnectionName())
-            ->table($this->getTable())
-            ->where('brand_id', $this->getRawOriginal('brand_id'));
-
         $ids = [$this->getKey()];
         $frontier = $ids;
 
         while ($frontier !== []) {
-            $linked = $table()
+            $linked = $this->brandTable()
                 ->whereIn('merged_into_contact_id', $frontier)
                 ->pluck('id')
-                ->merge($table()->whereIn('id', $frontier)->whereNotNull('merged_into_contact_id')->pluck('merged_into_contact_id'))
+                ->merge($this->brandTable()->whereIn('id', $frontier)->whereNotNull('merged_into_contact_id')->pluck('merged_into_contact_id'))
                 ->all();
 
             $frontier = array_values(array_unique(array_diff($linked, $ids)));
             $ids = array_merge($ids, $frontier);
         }
 
-        return $table()->whereIn('id', $ids);
+        return $this->brandTable()->whereIn('id', $ids);
     }
 
     /**

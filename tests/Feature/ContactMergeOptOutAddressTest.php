@@ -68,6 +68,35 @@ it('writes a later opt-out down a chain of merges', function (): void {
     expect(Contact::query()->contactable()->whereKey([$a->id, $b->id, $c->id])->count())->toBe(0);
 });
 
+it('still writes and records an opt-out on a record a merged sibling already blocks', function (bool $columnFilled): void {
+    [$a, $b] = Contact::factory()->count(2)->create(['do_not_contact' => false]);
+    linkAsMerged($a, $b);
+    DB::table('leadhub_contacts')->whereIn('id', $columnFilled ? [$a->id, $b->id] : [$a->id])->update(['do_not_contact' => true]);
+
+    $report = LeadHub::optOut($b->uuid);
+
+    expect((bool) DB::table('leadhub_contacts')->where('id', $b->id)->value('do_not_contact'))->toBeTrue()
+        ->and($report['opt_out']['opted_out_at'])->not->toBeNull();
+})->with([false, true]);
+
+it('sees the opt-out through a select that did not load the brand', function (): void {
+    [$a, $b] = Contact::factory()->count(2)->create(['do_not_contact' => false]);
+    linkAsMerged($a, $b);
+    DB::table('leadhub_contacts')->where('id', $a->id)->update(['do_not_contact' => true]);
+
+    expect(Contact::query()->select(['id', 'do_not_contact'])->find($b->id)->do_not_contact)->toBeTrue();
+});
+
+it('asks the database nothing on the flat-file driver', function (): void {
+    config()->set('leadhub.storage.driver', 'flat');
+    $contact = (new Contact)->forceFill(['id' => 'flat-uuid', 'do_not_contact' => false]);
+    $contact->exists = true;
+
+    DB::enableQueryLog();
+
+    expect($contact->do_not_contact)->toBeFalse()->and(DB::getQueryLog())->toBe([]);
+});
+
 it('terminates on a cycle', function (): void {
     [$a, $b] = Contact::factory()->count(2)->create(['do_not_contact' => false]);
     linkAsMerged($a, $b);
