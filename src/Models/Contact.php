@@ -9,12 +9,15 @@ use Goldnead\Leadhub\Services\RevenueService;
 use Goldnead\Leadhub\Support\EmailNormalizer;
 use Goldnead\Leadhub\Support\PhoneNormalizer;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
@@ -118,6 +121,58 @@ class Contact extends Model
                 $contact->phone_normalized = PhoneNormalizer::normalize($contact->phone);
             }
         });
+
+        // Write an opt-out onto every record of the person, so that queries on
+        // the column agree with the attribute below.
+        static::saved(function (self $contact): void {
+            if (($contact->wasChanged(['do_not_contact', 'merged_into_contact_id']) || $contact->wasRecentlyCreated)
+                && $contact->do_not_contact) {
+                $contact->mergeGroup()->where('do_not_contact', false)->update(['do_not_contact' => true]);
+            }
+        });
+    }
+
+    /**
+     * An opt-out is about the person: true as soon as any record merged with
+     * this one carries it. Resolved on read as well, so that merges made before
+     * this existed are covered without a data migration.
+     *
+     * @return Attribute<bool, bool>
+     */
+    protected function doNotContact(): Attribute
+    {
+        return Attribute::get(fn ($value): bool => (bool) $value
+            || ($this->exists && $this->mergeGroup()->where('do_not_contact', true)->exists()));
+    }
+
+    /**
+     * This record and everything connected to it through merges, in either
+     * direction, within its own brand. Safe against cycles in the data.
+     *
+     * A base query on purpose: no global brand scope (the brand is filtered
+     * explicitly), and no model accessors to recurse into.
+     */
+    protected function mergeGroup(): QueryBuilder
+    {
+        $table = fn (): QueryBuilder => DB::connection($this->getConnectionName())
+            ->table($this->getTable())
+            ->where('brand_id', $this->getRawOriginal('brand_id'));
+
+        $ids = [$this->getKey()];
+        $frontier = $ids;
+
+        while ($frontier !== []) {
+            $linked = $table()
+                ->whereIn('merged_into_contact_id', $frontier)
+                ->pluck('id')
+                ->merge($table()->whereIn('id', $frontier)->whereNotNull('merged_into_contact_id')->pluck('merged_into_contact_id'))
+                ->all();
+
+            $frontier = array_values(array_unique(array_diff($linked, $ids)));
+            $ids = array_merge($ids, $frontier);
+        }
+
+        return $table()->whereIn('id', $ids);
     }
 
     /**
