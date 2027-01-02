@@ -280,7 +280,15 @@ class LeadHubManager
         $contact = $this->mustFind($id);
         $optedOutAt = null;
 
-        if (! $contact->do_not_contact) {
+        // The stored column, not the attribute: that one already reads true when
+        // only a merged sibling said no, and this record still has to be written.
+        // A sibling's opt-out also fills the column, hence the second question.
+        $stored = (bool) ($contact->getAttributes()['do_not_contact'] ?? false);
+
+        // Driver first: the flat-file driver has no table to ask.
+        if (! $stored || (config('leadhub.storage.driver', 'eloquent') === 'eloquent'
+            && ($contact->isMerged() || $contact->mergedContacts()->exists())
+            && $this->optedOutAt($contact) === null)) {
             $contact->do_not_contact = true;
             $this->contacts->save($contact);
 

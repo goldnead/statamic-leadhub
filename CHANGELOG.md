@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### Fixed
+
+- An opt-out survives a contact merge under both addresses. `do_not_contact` is now true as soon as
+  any record linked through merges (same brand, chains included) carries it, and saving it writes it
+  onto all of them. Contacts merged before this release are covered on read, without a migration.
+  Consequence: clearing the flag by hand in the database has to be done on every record of the group.
+  Not covered: a raw query on the column for merges made before this release, and external CRM
+  destinations, which are still only asked to remove the record that was opted out. Deleting the
+  middle record of a chain merged before this release cuts the chain.
+
 ### Changed
 
 - The webhook-manager trigger labels read "LeadHub: contact created" and follow the CP language (German and English). The handles (`leadhub.contact.created` …) are unchanged, receivers need no change.

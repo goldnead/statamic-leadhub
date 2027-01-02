@@ -9,12 +9,15 @@ use Goldnead\Leadhub\Services\RevenueService;
 use Goldnead\Leadhub\Support\EmailNormalizer;
 use Goldnead\Leadhub\Support\PhoneNormalizer;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
@@ -118,6 +121,84 @@ class Contact extends Model
                 $contact->phone_normalized = PhoneNormalizer::normalize($contact->phone);
             }
         });
+
+        // Write an opt-out onto every record of the person, so that queries on
+        // the column agree with the attribute below.
+        static::saved(function (self $contact): void {
+            if (($contact->wasChanged(['do_not_contact', 'merged_into_contact_id']) || $contact->wasRecentlyCreated)
+                && $contact->do_not_contact && $contact->isLinkedByMerge()) {
+                $contact->mergeGroup()->where('do_not_contact', false)->update(['do_not_contact' => true]);
+            }
+        });
+    }
+
+    /**
+     * An opt-out is about the person: true as soon as any record merged with
+     * this one carries it. Resolved on read as well, so that merges made before
+     * this existed are covered without a data migration.
+     *
+     * @return Attribute<bool, bool>
+     */
+    protected function doNotContact(): Attribute
+    {
+        return Attribute::get(fn ($value): bool => (bool) $value
+            || ($this->isLinkedByMerge() && $this->mergeGroup()->where('do_not_contact', true)->exists()));
+    }
+
+    /**
+     * One cheap query for the ordinary, never merged record. Never on the
+     * flat-file driver: it has no merging and no table to ask.
+     */
+    protected function isLinkedByMerge(): bool
+    {
+        if (! $this->exists || config('leadhub.storage.driver', 'eloquent') !== 'eloquent') {
+            return false;
+        }
+
+        return $this->brandTable()
+            ->where(fn (QueryBuilder $query) => $query
+                ->where('merged_into_contact_id', $this->getKey())
+                ->orWhere(fn (QueryBuilder $own) => $own->where('id', $this->getKey())->whereNotNull('merged_into_contact_id')))
+            ->exists();
+    }
+
+    /** A base query on the contacts of this record's own brand. */
+    protected function brandTable(): QueryBuilder
+    {
+        $table = fn (): QueryBuilder => DB::connection($this->getConnectionName())->table($this->getTable());
+
+        // A partial select may not have loaded the brand: ask, never assume none.
+        $brandId = array_key_exists('brand_id', $this->attributes)
+            ? $this->attributes['brand_id']
+            : $table()->where('id', $this->getKey())->value('brand_id');
+
+        return $table()->where('brand_id', $brandId);
+    }
+
+    /**
+     * This record and everything connected to it through merges, in either
+     * direction, within its own brand. Safe against cycles in the data.
+     *
+     * A base query on purpose: no global brand scope (the brand is filtered
+     * explicitly), and no model accessors to recurse into.
+     */
+    protected function mergeGroup(): QueryBuilder
+    {
+        $ids = [$this->getKey()];
+        $frontier = $ids;
+
+        while ($frontier !== []) {
+            $linked = $this->brandTable()
+                ->whereIn('merged_into_contact_id', $frontier)
+                ->pluck('id')
+                ->merge($this->brandTable()->whereIn('id', $frontier)->whereNotNull('merged_into_contact_id')->pluck('merged_into_contact_id'))
+                ->all();
+
+            $frontier = array_values(array_unique(array_diff($linked, $ids)));
+            $ids = array_merge($ids, $frontier);
+        }
+
+        return $this->brandTable()->whereIn('id', $ids);
     }
 
     /**
